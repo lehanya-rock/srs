@@ -1,0 +1,128 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String?   @db.VarChar(100)
+  email         String?   @unique @db.VarChar(100)
+  emailVerified DateTime? @map("email_verified") @db.Timestamptz
+  image         String?   @db.VarChar(255)
+  accounts      Account[]
+  sessions      Session[]
+
+  // Campones para la estructura res.partner de Odoo
+  validatedPhone String?  @map("validated_phone") @db.VarChar(30)
+  isCompany      Boolean  @default(false) @map("is_company")
+  companyName    String?  @map("company_name") @db.VarChar(150)
+  taxId          String?  @map("tax_id") @db.VarChar(30)
+  parentId       String?  @map("parent_id") @db.Uuid
+  role           String   @default("USER") @db.VarChar(20) // 'ADMIN', 'USER'
+  approved       Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  parent         User?        @relation("UserToUser", fields: [parentId], references: [id])
+  children       User[]       @relation("UserToUser")
+  reports        Report[]     @relation("UserReports")
+  adoptedItems   ReportItem[] @relation("VolunteerItems")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String  @db.VarChar(50)
+  provider          String  @db.VarChar(50)
+  providerAccountId String  @map("provider_account_id") @db.VarChar(100)
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String? @db.VarChar(50)
+  scope             String? @db.VarChar(255)
+  id_token          String? @db.Text
+  session_state     String? @db.VarChar(255)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique @map("session_token") @db.VarChar(255)
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String   @db.VarChar(255)
+  token      String   @unique @db.VarChar(255)
+  expires    DateTime @db.Timestamptz
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Subcategory {
+  id              Int          @id @default(autoincrement())
+  parentCategory  String       @map("parent_category") @db.VarChar(50) // 'supplies', 'rescue', 'staff'
+  subcategoryName String       @map("subcategory_name") @db.VarChar(50)
+  reportItems     ReportItem[]
+
+  @@unique([parentCategory, subcategoryName])
+  @@map("subcategories")
+}
+
+model Report {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String       @map("user_id") @db.Uuid
+  category     String       @db.VarChar(50) // 'supplies', 'rescue', 'staff'
+  description  String       @db.Text
+  contactPhone String?      @map("contact_phone") @db.VarChar(30)
+  
+  // Soporte PostGIS (Punto geoespacial)
+  location     Unsupported("geometry(Point, 4326)")
+  
+  confidence   String       @default("low") @db.VarChar(20) // 'low', 'medium', 'high'
+  status       String       @default("active") @db.VarChar(20) // 'pending_verification', 'active', 'archived'
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  user         User         @relation("UserReports", fields: [userId], references: [id], onDelete: Cascade)
+  items        ReportItem[]
+
+  @@index([location], name: "reports_location_geo_idx", type: Gist)
+  @@map("reports")
+}
+
+model ReportItem {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId            String    @map("report_id") @db.Uuid
+  subcategoryId       Int       @map("subcategory_id")
+  specificDescription String    @map("specific_description") @db.Text
+  requestedQuantity   Int       @default(1) @map("requested_quantity")
+  status              String    @default("active") @db.VarChar(20) // 'active', 'on_the_way', 'resolved'
+  volunteerId         String?   @map("volunteer_id") @db.Uuid
+  adoptedAt           DateTime? @map("adopted_at") @db.Timestamptz
+  resolvedAt          DateTime? @map("resolved_at") @db.Timestamptz
+
+  report              Report      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  subcategory         Subcategory @relation(fields: [subcategoryId], references: [id])
+  volunteer           User?       @relation("VolunteerItems", fields: [volunteerId], references: [id])
+
+  @@index([status], name: "report_items_status_idx")
+  @@map("report_items")
+}
