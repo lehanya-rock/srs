@@ -88,6 +88,10 @@ export default function DashboardView({
   const [panicLoading, setPanicLoading] = useState(false);
   const [panicModalOpen, setPanicModalOpen] = useState(false);
   const [panicError, setPanicError] = useState("");
+  const [createdPanicReportId, setCreatedPanicReportId] = useState<string | null>(null);
+  const [panicDescription, setPanicDescription] = useState("");
+  const [panicPhone, setPanicPhone] = useState("");
+  const [panicUpdateSuccess, setPanicUpdateSuccess] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -170,11 +174,10 @@ export default function DashboardView({
             throw new Error(data.error || "Fallo en la activación de pánico.");
           }
 
-          setActionSuccess("🚨 ¡ALERTA DE RESCATE REGISTRADA! Equipos en ruta.");
-          setPanicModalOpen(false);
+          // Panic registered successfully! Transition to Phase 2 (Optional Extra Details)
+          setCreatedPanicReportId(data.reportId);
           setShowMap(true); // Show map automatically to center on new panic location
           await refreshReports();
-          setTimeout(() => setActionSuccess(""), 6000);
         } catch (err: any) {
           setPanicError(err.message || "Error de red al activar alerta.");
         } finally {
@@ -188,6 +191,53 @@ export default function DashboardView({
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+  };
+
+  // Submit optional rescue details without delaying/blocking the initial panic dispatch
+  const submitPanicDetails = async () => {
+    setPanicLoading(true);
+    setPanicError("");
+    setPanicUpdateSuccess("");
+
+    try {
+      const res = await fetch("/api/reports/panic", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportId: createdPanicReportId,
+          description: panicDescription,
+          contactPhone: panicPhone,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error al actualizar datos.");
+
+      setPanicUpdateSuccess("✅ Información de auxilio actualizada.");
+      await refreshReports();
+      setTimeout(() => {
+        // Reset states and close modal
+        setPanicModalOpen(false);
+        setCreatedPanicReportId(null);
+        setPanicDescription("");
+        setPanicPhone("");
+        setPanicUpdateSuccess("");
+      }, 2000);
+    } catch (err: any) {
+      setPanicError(err.message || "Error al actualizar detalles.");
+    } finally {
+      setPanicLoading(false);
+    }
+  };
+
+  // Helper to completely close and clear the panic workflow
+  const closePanicModal = () => {
+    setPanicModalOpen(false);
+    setCreatedPanicReportId(null);
+    setPanicDescription("");
+    setPanicPhone("");
+    setPanicError("");
+    setPanicUpdateSuccess("");
   };
 
   // Filter reports
@@ -529,11 +579,16 @@ export default function DashboardView({
       {panicModalOpen && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
           <div className="w-full max-w-md bg-slate-900 border border-red-500/30 rounded-2xl shadow-[0_0_40px_rgba(239,68,68,0.2)] p-6 space-y-6">
+            
             <div className="flex items-center gap-3 border-b border-slate-800/80 pb-4">
               <span className="text-3xl">🚨</span>
               <div>
-                <h3 className="text-lg font-black tracking-wide text-red-500 uppercase">Confirmar SOS Pánico</h3>
-                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Alerta de máxima prioridad</p>
+                <h3 className="text-lg font-black tracking-wide text-red-500 uppercase">
+                  {createdPanicReportId ? "¡Señal SOS Enviada!" : "Confirmar SOS Pánico"}
+                </h3>
+                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                  {createdPanicReportId ? "Ayuda Registrada en Ruta" : "Alerta de máxima prioridad"}
+                </p>
               </div>
             </div>
 
@@ -544,40 +599,28 @@ export default function DashboardView({
               </div>
             )}
 
-            {!user ? (
-              <div className="space-y-4">
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  Para activar una solicitud de rescate y evacuar a tu ubicación, es necesario estar autenticado en la plataforma.
-                </p>
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    onClick={() => setPanicModalOpen(false)}
-                    className="px-4 py-2.5 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer"
-                  >
-                    Cerrar
-                  </button>
-                  <Link
-                    href="/login"
-                    className="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-xl text-xs font-bold text-white transition-all shadow-lg"
-                  >
-                    Iniciar Sesión
-                  </Link>
-                </div>
+            {panicUpdateSuccess && (
+              <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs rounded-xl p-4 flex gap-2">
+                <span>✨</span>
+                <span>{panicUpdateSuccess}</span>
               </div>
-            ) : (
+            )}
+
+            {!createdPanicReportId ? (
+              // Phase 1: Confirm immediate panic dispatch
               <div className="space-y-4">
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  ¿Estás seguro de que deseas activar la señal de pánico? El sistema:
+                  ¿Estás seguro de que deseas activar la señal de pánico? Esta acción:
                 </p>
                 <ul className="text-xs text-slate-400 space-y-2.5 list-disc list-inside">
-                  <li>Obtendrá tu posición geográfica en tiempo real mediante GPS.</li>
-                  <li>Registrará una solicitud de evacuación de máxima urgencia.</li>
-                  <li>Notificará a los organismos y organizaciones activas vinculadas.</li>
+                  <li>Obtendrá tu posición geográfica en tiempo real mediante tu GPS.</li>
+                  <li>Registrará una solicitud de evacuación y rescate de máxima urgencia.</li>
+                  <li><strong>No requiere registro previo ni autenticación.</strong> La ayuda se despacha inmediatamente.</li>
                 </ul>
 
                 <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800/80">
                   <button
-                    onClick={() => setPanicModalOpen(false)}
+                    onClick={closePanicModal}
                     disabled={panicLoading}
                     className="px-4 py-2.5 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer disabled:opacity-50"
                   >
@@ -588,7 +631,55 @@ export default function DashboardView({
                     disabled={panicLoading}
                     className="px-5 py-2.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-black tracking-widest shadow-lg shadow-red-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-1.5"
                   >
-                    {panicLoading ? "Enviando Señal..." : "🚀 Confirmar Alerta"}
+                    {panicLoading ? "Enviando Señal..." : "🚀 Confirmar SOS"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              // Phase 2: SOS Dispatched, collect optional update info
+              <div className="space-y-4">
+                <p className="text-xs text-slate-300 leading-relaxed bg-indigo-500/10 border border-indigo-500/25 p-3 rounded-xl">
+                  📢 <strong>¡Alerta despachada!</strong> Hemos capturado tu ubicación GPS. Si estás en condiciones de escribir, ingresa datos opcionales a continuación para optimizar el rescate. De lo contrario, puedes cerrar este recuadro y esperar asistencia.
+                </p>
+
+                <div className="space-y-3.5 pt-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-500 uppercase tracking-widest mb-1.5 font-bold">Teléfono de contacto (Opcional)</label>
+                    <input
+                      type="text"
+                      placeholder="Ej: 0412-1234567"
+                      value={panicPhone}
+                      onChange={(e) => setPanicPhone(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2 text-slate-200 text-xs transition-all outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-500 uppercase tracking-widest mb-1.5 font-bold">Descripción de la situación (Opcional)</label>
+                    <textarea
+                      placeholder="Ej: Somos 3 personas, un adulto mayor herido, inundación subiendo..."
+                      rows={3}
+                      value={panicDescription}
+                      onChange={(e) => setPanicDescription(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2 text-slate-200 text-xs transition-all outline-none resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800/80">
+                  <button
+                    onClick={closePanicModal}
+                    disabled={panicLoading}
+                    className="px-4 py-2.5 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    Omitir y Cerrar
+                  </button>
+                  <button
+                    onClick={submitPanicDetails}
+                    disabled={panicLoading}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black tracking-wide shadow-lg active:scale-95 transition-all cursor-pointer disabled:opacity-50 uppercase flex items-center gap-1.5"
+                  >
+                    {panicLoading ? "Actualizando..." : "💾 Guardar Detalles"}
                   </button>
                 </div>
               </div>

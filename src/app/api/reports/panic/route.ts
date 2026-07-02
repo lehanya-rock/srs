@@ -2,14 +2,35 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
+// POST: Create immediate SOS/Panic incident. Supports anonymous users
 export async function POST(request: Request) {
   try {
     const user = await getSessionUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Debes iniciar sesión para activar el botón de pánico." },
-        { status: 401 }
-      );
+    
+    let userId: string;
+    let contactPhone: string | null = null;
+
+    if (user) {
+      userId = user.id;
+      contactPhone = user.validatedPhone || null;
+    } else {
+      // Find or create anonymous system user
+      let anonUser = await prisma.user.findUnique({
+        where: { email: "anonymous@srs.org" },
+      });
+
+      if (!anonUser) {
+        anonUser = await prisma.user.create({
+          data: {
+            name: "Público Anónimo",
+            email: "anonymous@srs.org",
+            role: "USER",
+            isCompany: false,
+            approved: true,
+          },
+        });
+      }
+      userId = anonUser.id;
     }
 
     const body = await request.json();
@@ -22,17 +43,24 @@ export async function POST(request: Request) {
       );
     }
 
-    // Find the 'medical_evacuation' subcategory under 'rescue' category
-    const subcategory = await prisma.subcategory.findFirst({
+    // Find the 'medical_evacuation' or any first subcategory under 'rescue' category
+    let subcategory = await prisma.subcategory.findFirst({
       where: {
         parentCategory: "rescue",
         subcategoryName: "medical_evacuation",
       },
     });
 
+    // Fallback if not found
+    if (!subcategory) {
+      subcategory = await prisma.subcategory.findFirst({
+        where: { parentCategory: "rescue" },
+      });
+    }
+
     if (!subcategory) {
       return NextResponse.json(
-        { error: "Subcategoría de evacuación médica no configurada en el sistema." },
+        { error: "Categoría de rescate no configurada en la base de datos." },
         { status: 500 }
       );
     }
@@ -40,10 +68,10 @@ export async function POST(request: Request) {
     // 1. Insert critical report using Raw SQL for PostGIS
     const reportInsert = await prisma.$queryRawUnsafe<any[]>(
       `INSERT INTO reports (id, user_id, category, description, contact_phone, location, confidence, status, created_at)
-       VALUES (gen_random_uuid(), $1::uuid, 'rescue', '🚨 ALERTA CRÍTICA - BOTÓN DE PÁNICO ACTIVADO (Máxima Prioridad)', $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), 'high', 'active', NOW())
+       VALUES (gen_random_uuid(), $1::uuid, 'rescue', '🚨 ALERTA CRÍTICA - BOTÓN DE PÁNICO ACTIVADO (Rescate Inmediato)', $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), 'high', 'active', NOW())
        RETURNING id`,
-      user.id,
-      user.validatedPhone || null,
+      userId,
+      contactPhone,
       parseFloat(longitude),
       parseFloat(latitude)
     );
@@ -54,7 +82,7 @@ export async function POST(request: Request) {
 
     const reportId = reportInsert[0].id;
 
-    // 2. Add the medical evacuation item
+    // 2. Add the rescue item
     await prisma.reportItem.create({
       data: {
         reportId,
@@ -86,6 +114,40 @@ export async function POST(request: Request) {
     console.error("Panic button error:", error);
     return NextResponse.json(
       { error: "Ocurrió un error al activar el botón de pánico." },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT: Update optional details of the panic report to prevent blocking rescue dispatches
+export async function PUT(request: Request) {
+  try {
+    const body = await request.json();
+    const { reportId, description, contactPhone } = body;
+
+    if (!reportId) {
+      return NextResponse.json(
+        { error: "El identificador del reporte (reportId) es obligatorio." },
+        { status: 400 }
+      );
+    }
+
+    // Update description and phone
+    await prisma.report.update({
+      where: { id: reportId },
+      data: {
+        description: description ? `🚨 ALERTA CRÍTICA - DETALLES EXTRA: ${description}` : undefined,
+        contactPhone: contactPhone || undefined,
+      },
+    });
+
+    return NextResponse.json({
+      message: "Detalles adicionales guardados con éxito en la solicitud de auxilio.",
+    });
+  } catch (error: any) {
+    console.error("Panic details update error:", error);
+    return NextResponse.json(
+      { error: "Ocurrió un error al actualizar los datos opcionales de la alerta." },
       { status: 500 }
     );
   }
