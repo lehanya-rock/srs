@@ -101,16 +101,6 @@ export async function POST(request: Request) {
       },
     });
 
-    // 3. Trigger confidence check trigger
-    try {
-      await prisma.$queryRawUnsafe(
-        `SELECT public.update_reports_confidence_trigger() FROM reports WHERE id = $1::uuid`,
-        reportId
-      );
-    } catch (triggerError) {
-      console.warn("Trigger warning:", triggerError);
-    }
-
     return NextResponse.json(
       {
         message: "¡ALERTA DE PÁNICO REGISTRADA CON ÉXITO! Los equipos de rescate han sido notificados.",
