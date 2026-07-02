@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
       userId = anonUser.id;
     }
 
+    const headerList = await headers();
+    const ip = headerList.get("x-forwarded-for")?.split(",")[0] || headerList.get("x-real-ip") || "127.0.0.1";
+    const userAgent = headerList.get("user-agent") || "Navegador Desconocido";
+
     const body = await request.json();
     const { longitude, latitude } = body;
 
@@ -65,12 +70,15 @@ export async function POST(request: Request) {
       );
     }
 
+    const initialDescription = `🚨 SOS PÁNICO ACTIVADO (Rescate Inmediato) | IP: ${ip} | Dispositivo: ${userAgent}`;
+
     // 1. Insert critical report using Raw SQL for PostGIS
     const reportInsert = await prisma.$queryRawUnsafe<any[]>(
       `INSERT INTO reports (id, user_id, category, description, contact_phone, location, confidence, status, created_at)
-       VALUES (gen_random_uuid(), $1::uuid, 'rescue', '🚨 ALERTA CRÍTICA - BOTÓN DE PÁNICO ACTIVADO (Rescate Inmediato)', $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), 'high', 'active', NOW())
+       VALUES (gen_random_uuid(), $1::uuid, 'rescue', $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326), 'high', 'active', NOW())
        RETURNING id`,
       userId,
+      initialDescription,
       contactPhone,
       parseFloat(longitude),
       parseFloat(latitude)
@@ -132,11 +140,22 @@ export async function PUT(request: Request) {
       );
     }
 
+    // Fetch current report description first to preserve IP/browser audit metadata
+    const currentReport = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: { description: true },
+    });
+
+    const baseDescription = currentReport?.description || "🚨 ALERTA CRÍTICA";
+    const finalDescription = description
+      ? `${baseDescription} | Detalles: ${description}`
+      : undefined;
+
     // Update description and phone
     await prisma.report.update({
       where: { id: reportId },
       data: {
-        description: description ? `🚨 ALERTA CRÍTICA - DETALLES EXTRA: ${description}` : undefined,
+        description: finalDescription,
         contactPhone: contactPhone || undefined,
       },
     });

@@ -615,8 +615,11 @@ export default function DashboardView({
                 <ul className="text-xs text-slate-400 space-y-2.5 list-disc list-inside">
                   <li>Obtendrá tu posición geográfica en tiempo real mediante tu GPS.</li>
                   <li>Registrará una solicitud de evacuación y rescate de máxima urgencia.</li>
-                  <li><strong>No requiere registro previo ni autenticación.</strong> La ayuda se despacha inmediatamente.</li>
+                  <li><strong>No requiere registro previo ni autenticación.</strong> La ayuda se despacha de inmediato.</li>
                 </ul>
+                <p className="text-[10px] text-rose-400 bg-rose-950/20 border border-rose-500/10 p-2.5 rounded-xl leading-normal">
+                  ⚠️ <strong>Aviso de Seguridad:</strong> Como medida de prevención contra falsas alarmas y uso malintencionado, se registrará tu dirección IP, parámetros del navegador y ubicación exacta.
+                </p>
 
                 <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800/80">
                   <button
