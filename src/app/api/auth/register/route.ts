@@ -65,6 +65,10 @@ export async function POST(request: Request) {
     // Hash password and create user
     const passwordHash = hashPassword(password);
 
+    // If this is the first registered user, make them ADMIN (Superadmin)
+    const userCount = await prisma.user.count();
+    const assignedRole = userCount === 0 ? "ADMIN" : "USER";
+
     const newUser = await prisma.user.create({
       data: {
         name,
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
         companyName: isCompany ? companyName : null,
         taxId: isCompany ? taxId : null,
         parentId: parentId || null,
-        role: "USER",
+        role: assignedRole,
         approved: true,
       },
     });

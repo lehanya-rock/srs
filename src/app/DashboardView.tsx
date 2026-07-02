@@ -51,6 +51,7 @@ interface DashboardViewProps {
     name: string | null;
     email: string | null;
     isCompany: boolean;
+    role?: string;
   } | null;
   dbConnected: boolean;
   pingTimeMs: number;
@@ -267,6 +268,15 @@ export default function DashboardView({
 
           {user ? (
             <div className="flex items-center gap-2">
+              {user.role === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  className="px-3.5 py-2 bg-rose-500/10 border border-rose-500/25 rounded-xl text-xs font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-500/20 transition-all flex items-center gap-1"
+                >
+                  👑 Admin
+                </Link>
+              )}
+
               <Link
                 href="/report/new"
                 className="hidden md:inline-flex px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-bold text-slate-300 transition-all"

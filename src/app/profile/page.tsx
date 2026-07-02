@@ -113,6 +113,14 @@ export default async function ProfilePage() {
           </div>
           
           <div className="flex gap-2">
+            {user.role === "ADMIN" && (
+              <Link
+                href="/admin"
+                className="px-4 py-2 bg-rose-500/10 border border-rose-500/25 rounded-xl text-xs font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-500/20 transition-all flex items-center gap-1"
+              >
+                👑 Panel Admin
+              </Link>
+            )}
             <Link
               href="/"
               className="px-4 py-2 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition-all"
