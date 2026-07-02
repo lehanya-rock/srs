@@ -39,7 +39,7 @@ interface MapComponentProps {
   onResolveItem: (itemId: string) => void;
   onReleaseItem: (itemId: string) => void;
   currentUserId?: string | null;
-  showMap: boolean;
+  viewMode: "split" | "map" | "list";
 }
 
 export default function MapComponent({
@@ -49,22 +49,27 @@ export default function MapComponent({
   onResolveItem,
   onReleaseItem,
   currentUserId,
-  showMap,
+  viewMode,
 }: MapComponentProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Record<string, L.Marker>>({});
 
-  // Trigger Leaflet layout recalculation when map visibility changes
+  // Recalculate Leaflet dimensions at multiple intervals to handle CSS animations fluidly
   useEffect(() => {
     if (!mapRef.current) return;
-    const timer = setTimeout(() => {
-      if (mapRef.current) {
-        mapRef.current.invalidateSize();
-      }
-    }, 450); // Matches transition duration
-    return () => clearTimeout(timer);
-  }, [showMap]);
+    
+    const intervals = [20, 100, 250, 450, 700];
+    const timers = intervals.map((delay) =>
+      setTimeout(() => {
+        if (mapRef.current) {
+          mapRef.current.invalidateSize();
+        }
+      }, delay)
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [viewMode]);
 
   // 1. Initialize Map
   useEffect(() => {

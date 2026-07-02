@@ -75,8 +75,10 @@ export default function DashboardView({
   const [reports, setReports] = useState<Report[]>(initialReports);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   
-  // Toggles and Filters
-  const [showMap, setShowMap] = useState(true);
+  // Responsive view states: 'split' (desktop only), 'map' (full map), 'list' (full list)
+  const [viewMode, setViewMode] = useState<"split" | "map" | "list">("split");
+
+  // Filters state
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [confidenceFilter, setConfidenceFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -89,6 +91,19 @@ export default function DashboardView({
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+
+  // Handle mobile breakpoints
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 1024) {
+        // Force full view modes on mobile instead of side-by-side split
+        setViewMode((prev) => (prev === "split" ? "map" : prev));
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Function to refresh reports client-side
   const refreshReports = async () => {
@@ -169,6 +184,7 @@ export default function DashboardView({
 
           setActionSuccess("🚨 ¡ALERTA DE RESCATE REGISTRADA! Equipos en ruta.");
           setPanicModalOpen(false);
+          setViewMode("map"); // Automatically switch to map to see the new SOS point
           await refreshReports();
           setTimeout(() => setActionSuccess(""), 6000);
         } catch (err: any) {
@@ -216,15 +232,17 @@ export default function DashboardView({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-x-hidden">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-hidden">
       
       {/* Premium Neon Ambient Glow Backgrounds */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-950/15 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-950/15 blur-[120px] pointer-events-none" />
 
       {/* Header */}
-      <header className="relative border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl px-6 py-4 flex items-center justify-between z-10 shadow-[0_1px_15px_rgba(0,0,0,0.4)]">
-        <div className="flex items-center gap-3">
+      <header className="relative border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 z-10 shadow-[0_1px_15px_rgba(0,0,0,0.4)]">
+        
+        {/* Left Logo */}
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           <Link href="/" className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center font-black text-lg tracking-wider text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:scale-105 active:scale-95 transition-all">
             SRS
           </Link>
@@ -236,44 +254,59 @@ export default function DashboardView({
           </div>
         </div>
 
-        {/* Global Toast Action Indicators */}
-        {(actionSuccess || actionError) && (
-          <div className="hidden lg:flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border animate-slideIn max-w-sm">
-            {actionSuccess && (
-              <span className="text-emerald-400 bg-emerald-500/5 border-emerald-500/25 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                {actionSuccess}
-              </span>
-            )}
-            {actionError && (
-              <span className="text-rose-400 bg-rose-500/5 border-rose-500/25">
-                ⚠️ {actionError}
-              </span>
-            )}
-          </div>
-        )}
+        {/* Center: View Mode Switcher (Layout Control) */}
+        <div className="flex bg-slate-900/60 p-1 rounded-xl border border-slate-800/80 backdrop-blur">
+          <button
+            onClick={() => setViewMode("map")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              viewMode === "map" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            🗺️ Ver Mapa
+          </button>
+          
+          <button
+            onClick={() => setViewMode("list")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              viewMode === "list" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            📋 Ver Lista
+          </button>
 
-        <div className="flex items-center gap-3">
+          {/* Desktop-only Split Mode */}
+          <button
+            onClick={() => setViewMode("split")}
+            className={`hidden lg:flex px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer items-center gap-1 ${
+              viewMode === "split" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            💻 Pantalla Dividida
+          </button>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex items-center justify-end gap-3 w-full sm:w-auto">
           {/* PANIC BUTTON */}
           <button
             onClick={() => setPanicModalOpen(true)}
-            className="relative px-4 py-2 rounded-xl text-xs font-black tracking-widest bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-[0_0_20px_rgba(239,68,68,0.45)] hover:shadow-[0_0_25px_rgba(239,68,68,0.65)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 uppercase animate-pulse border border-red-500/30"
+            className="px-4 py-2 rounded-xl text-xs font-black tracking-widest bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 uppercase animate-pulse border border-red-500/30"
           >
             🚨 SOS Pánico
           </button>
 
           {user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Link
                 href="/report/new"
-                className="hidden md:inline-flex px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-xl text-xs font-bold text-slate-200 hover:text-white transition-all shadow-md"
+                className="hidden md:inline-flex px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-bold text-slate-300 transition-all"
               >
-                📍 Reportar Necesidad
+                📍 Reportar
               </Link>
               
               <Link
                 href="/profile"
-                className="px-4 py-2 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 border border-indigo-500/30 hover:border-indigo-500/50 rounded-xl text-xs font-bold text-indigo-300 hover:text-indigo-200 transition-all flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-indigo-500/10 border border-indigo-500/25 rounded-xl text-xs font-bold text-indigo-300 hover:text-indigo-200 transition-all"
               >
                 👤 Perfil
               </Link>
@@ -282,34 +315,38 @@ export default function DashboardView({
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="px-3.5 py-2 border border-slate-800 hover:border-slate-700 bg-slate-900/40 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-all"
+                className="px-3 py-2 border border-slate-800 bg-slate-900/40 rounded-xl text-xs font-bold text-slate-300 transition-all"
               >
                 Ingresar
-              </Link>
-              <Link
-                href="/register"
-                className="px-3.5 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-xl text-xs font-bold text-white transition-all shadow-lg shadow-indigo-500/15"
-              >
-                Registrar
               </Link>
             </div>
           )}
         </div>
       </header>
 
-      {/* Main Grid Workspace */}
-      <main className="relative flex-1 flex flex-col lg:flex-row min-h-0 z-10">
+      {/* Main Container */}
+      <main className="relative flex-1 flex flex-col lg:flex-row min-h-0 z-10 overflow-hidden">
         
-        {/* Toggleable Leaflet Map Area (Smooth Slide Transition) */}
+        {/* Toast Actions status alerts */}
+        {(actionSuccess || actionError) && (
+          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border bg-slate-950/90 shadow-2xl backdrop-blur animate-slideIn">
+            {actionSuccess && <span className="text-emerald-400 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />{actionSuccess}</span>}
+            {actionError && <span className="text-rose-400">⚠️ {actionError}</span>}
+          </div>
+        )}
+
+        {/* 1. Map Panel - Smooth transition & InvalidateSize triggers */}
         <section
-          className={`relative p-4 md:p-6 transition-all duration-500 ease-in-out flex flex-col ${
-            showMap
-              ? "flex-1 lg:max-w-[65%] min-h-[380px] lg:min-h-0 opacity-100 pointer-events-auto"
-              : "w-0 lg:max-w-0 p-0 overflow-hidden opacity-0 pointer-events-none"
+          className={`transition-all duration-500 ease-in-out flex flex-col p-4 md:p-6 ${
+            viewMode === "map"
+              ? "w-full lg:w-full h-[calc(100vh-140px)] opacity-100 pointer-events-auto"
+              : viewMode === "split"
+              ? "w-full lg:w-[60%] h-[45vh] lg:h-full opacity-100 pointer-events-auto"
+              : "w-0 h-0 p-0 overflow-hidden opacity-0 pointer-events-none absolute"
           }`}
         >
           <div className="w-full h-full rounded-2xl border border-indigo-500/15 shadow-[0_0_30px_rgba(99,102,241,0.06)] overflow-hidden relative bg-slate-950">
-            {showMap && (
+            {(viewMode === "map" || viewMode === "split") && (
               <MapComponent
                 reports={filteredReports}
                 selectedReportId={selectedReportId}
@@ -317,7 +354,7 @@ export default function DashboardView({
                 onResolveItem={(id) => handleItemAction(id, "resolve")}
                 onReleaseItem={(id) => handleItemAction(id, "release")}
                 currentUserId={user?.id}
-                showMap={showMap}
+                viewMode={viewMode}
               />
             )}
 
@@ -326,50 +363,23 @@ export default function DashboardView({
               <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm z-30 flex items-center justify-center">
                 <div className="bg-slate-900 border border-slate-800 px-6 py-4 rounded-2xl flex items-center gap-3 shadow-2xl animate-pulse">
                   <span className="text-xl animate-spin">⚡</span>
-                  <span className="text-xs font-extrabold tracking-wide text-slate-200">Sincronizando...</span>
+                  <span className="text-xs font-extrabold tracking-wide text-slate-200">Procesando acción...</span>
                 </div>
               </div>
             )}
-
-            {/* Map Toggle Button (In-map Floating UI) */}
-            <button
-              onClick={() => setShowMap(false)}
-              className="absolute top-4 left-4 z-[400] px-3.5 py-2 bg-slate-950/90 hover:bg-slate-900/90 border border-slate-800 hover:border-slate-700/80 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white shadow-xl backdrop-blur transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              👁️ Ocultar Mapa
-            </button>
           </div>
         </section>
 
-        {/* Right side: Sidebar with list and statistics */}
-        <section className="flex-1 p-6 flex flex-col gap-6 lg:overflow-y-auto max-h-full transition-all duration-500">
-          
-          {/* Header Actions & Map Toggle Callback if map is hidden */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-md font-extrabold tracking-wider text-slate-300 uppercase">
-                Panel de Incidentes
-              </h2>
-              {/* Show indicator if map hidden */}
-              {!showMap && (
-                <button
-                  onClick={() => setShowMap(true)}
-                  className="px-2.5 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 border border-indigo-500/20 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                >
-                  🗺️ Mostrar Mapa
-                </button>
-              )}
-            </div>
-
-            {/* Layout switch button (FAB or Inline) */}
-            <button
-              onClick={() => setShowMap(!showMap)}
-              className="px-3.5 py-1.5 border border-slate-800 hover:border-slate-700 bg-slate-900/40 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              {showMap ? "📋 Solo Lista" : "🗺️ Mapa Dividido"}
-            </button>
-          </div>
-
+        {/* 2. List & Sidebar Panel */}
+        <section
+          className={`transition-all duration-500 ease-in-out flex flex-col gap-6 p-6 ${
+            viewMode === "list"
+              ? "w-full lg:w-full h-[calc(100vh-140px)] opacity-100 overflow-y-auto"
+              : viewMode === "split"
+              ? "w-full lg:w-[40%] h-[55vh] lg:h-full opacity-100 lg:overflow-y-auto"
+              : "w-0 h-0 p-0 overflow-hidden opacity-0 pointer-events-none absolute"
+          }`}
+        >
           {/* Quick Metrics */}
           <div className="rounded-2xl border border-slate-800/80 bg-slate-900/20 p-4 shadow-lg">
             <div className="flex items-center justify-between mb-3.5">
@@ -381,7 +391,7 @@ export default function DashboardView({
             </div>
             
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-slate-950/40 border border-rose-500/15 p-2.5 rounded-xl shadow-[0_0_12px_rgba(239,68,68,0.02)]">
+              <div className="bg-slate-950/40 border border-rose-500/15 p-2.5 rounded-xl">
                 <span className="text-xl font-black text-rose-500 font-mono">
                   {reports.filter((r) => r.confidence === "high").length}
                 </span>
@@ -466,7 +476,7 @@ export default function DashboardView({
               </button>
             </div>
 
-            <div className="space-y-3 lg:overflow-y-auto max-h-[440px] pr-1">
+            <div className="space-y-3 pb-8 pr-1">
               {filteredReports.length > 0 ? (
                 filteredReports.map((report) => (
                   <div
@@ -518,26 +528,14 @@ export default function DashboardView({
                       <span>Reporta: <strong className="text-slate-400">{report.companyName || report.userName || "Anónimo"}</strong></span>
                       
                       <div className="flex gap-2">
-                        {/* Map show trigger inside list */}
-                        {!showMap && (
-                          <button
-                            onClick={() => {
-                              setShowMap(true);
-                              setSelectedReportId(report.id);
-                            }}
-                            className="text-indigo-400 hover:text-indigo-300 font-bold transition-all cursor-pointer"
-                          >
-                            🗺️ Ubicar
-                          </button>
-                        )}
                         <button
                           onClick={() => {
-                            if (!showMap) setShowMap(true);
+                            setViewMode("map");
                             setSelectedReportId(report.id);
                           }}
-                          className="text-slate-300 hover:text-white font-bold transition-all cursor-pointer"
+                          className="text-indigo-400 hover:text-indigo-300 font-bold transition-all cursor-pointer"
                         >
-                          🔍 Enfocar
+                          🗺️ Ubicar en Mapa
                         </button>
                       </div>
                     </div>
@@ -581,7 +579,7 @@ export default function DashboardView({
                 <div className="flex items-center justify-end gap-3 pt-2">
                   <button
                     onClick={() => setPanicModalOpen(false)}
-                    className="px-4 py-2 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer"
+                    className="px-4 py-2.5 border border-slate-800 hover:border-slate-700 bg-slate-950/40 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer"
                   >
                     Cerrar
                   </button>
