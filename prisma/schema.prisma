@@ -15,12 +15,13 @@ model User {
   id            String    @id @default(uuid()) @db.Uuid
   name          String?   @db.VarChar(100)
   email         String?   @unique @db.VarChar(100)
+  password      String?   @db.VarChar(255)
   emailVerified DateTime? @map("email_verified") @db.Timestamptz
   image         String?   @db.VarChar(255)
   accounts      Account[]
   sessions      Session[]
 
-  // Campones para la estructura res.partner de Odoo
+  // Campos para perfiles y jerarquías
   validatedPhone String?  @map("validated_phone") @db.VarChar(30)
   isCompany      Boolean  @default(false) @map("is_company")
   companyName    String?  @map("company_name") @db.VarChar(150)

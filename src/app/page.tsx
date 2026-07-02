@@ -299,7 +299,7 @@ export default async function Home() {
                 <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800/80 flex items-start justify-between">
                   <div>
                     <h4 className="font-bold text-white text-sm">User</h4>
-                    <p className="text-xs text-slate-400 mt-0.5">Identidad y Perfil (Estilo Odoo res.partner)</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Identidad, perfiles organizacionales y jerarquías</p>
                   </div>
                   <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">UUID</span>
                 </div>
