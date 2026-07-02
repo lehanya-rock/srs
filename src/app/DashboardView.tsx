@@ -174,8 +174,15 @@ export default function DashboardView({
             throw new Error(data.error || "Fallo en la activación de pánico.");
           }
 
-          // Panic registered successfully! Transition to Phase 2 (Optional Extra Details)
-          setCreatedPanicReportId(data.reportId);
+          // Panic registered successfully!
+          if (user) {
+            setActionSuccess("🚨 ¡ALERTA DE RESCATE REGISTRADA! Los equipos de auxilio han sido notificados.");
+            setPanicModalOpen(false);
+            setTimeout(() => setActionSuccess(""), 6000);
+          } else {
+            // Anonymous: Transition to Phase 2 (Optional Extra Details)
+            setCreatedPanicReportId(data.reportId);
+          }
           setShowMap(true); // Show map automatically to center on new panic location
           await refreshReports();
         } catch (err: any) {
