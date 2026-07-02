@@ -587,13 +587,113 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-4 px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-600 z-10 shadow-[0_-1px_15px_rgba(0,0,0,0.4)]">
-        <p>© 2026 SRS - Sistema de Gestión de Donaciones y Rescate Autónomo.</p>
-        <div className="flex flex-wrap items-center gap-4 text-[10px]">
-          <span>Base de Datos: <strong className="text-indigo-400">Supabase</strong></span>
-          <span>Geolocalización: <strong className="text-indigo-400">PostGIS ({postgisVersion})</strong></span>
-          <span>Ping: <strong className="text-indigo-400">{pingTimeMs}ms</strong></span>
+      {/* Footer with Emergency Numbers Directory */}
+      <footer className="border-t border-slate-900 bg-slate-950/90 pt-10 pb-6 px-6 z-10 shadow-[0_-1px_20px_rgba(0,0,0,0.5)]">
+        <div className="max-w-7xl mx-auto flex flex-col gap-8">
+          
+          {/* Emergency Contacts Directory */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pb-8 border-b border-slate-900">
+            
+            {/* Column 1: General Lines */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                Líneas Directas Nacionales
+              </h4>
+              <ul className="text-xs space-y-1">
+                <li>
+                  <a href="tel:911" className="text-slate-300 hover:text-white font-bold flex justify-between pr-4 transition-colors">
+                    <span>📞 VEN 911 (Nacional)</span>
+                    <span className="text-rose-400 font-mono">911</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="tel:171" className="text-slate-400 hover:text-white font-medium flex justify-between pr-4 transition-colors">
+                    <span>📞 Emergencias</span>
+                    <span className="text-slate-300 font-mono">171</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 2: Firefighters */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                Cuerpo de Bomberos
+              </h4>
+              <ul className="text-xs space-y-1">
+                <li>
+                  <a href="tel:02125454545" className="text-slate-300 hover:text-white font-semibold flex justify-between pr-2 transition-colors">
+                    <span>🚒 Bomberos Dtto. Capital</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0212-545.4545</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="tel:02126052222" className="text-slate-400 hover:text-white font-medium flex justify-between pr-2 transition-colors">
+                    <span>🚒 Bomberos UCV</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0212-605.2222</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Security & Police */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                Seguridad y Policía
+              </h4>
+              <ul className="text-xs space-y-1">
+                <li>
+                  <a href="tel:08007654242" className="text-slate-300 hover:text-white font-semibold flex justify-between pr-2 transition-colors">
+                    <span>🚓 Policía Nacional (PNB)</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0800-765.4242</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="tel:08002427224" className="text-slate-400 hover:text-white font-medium flex justify-between pr-2 transition-colors">
+                    <span>🚓 CICPC (Denuncias)</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0800-242.7224</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 4: Civil Protection */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Protección y Auxilio
+              </h4>
+              <ul className="text-xs space-y-1">
+                <li>
+                  <a href="tel:08007248451" className="text-slate-300 hover:text-white font-semibold flex justify-between pr-2 transition-colors">
+                    <span>🆘 Protección Civil (PC)</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0800-724.8451</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="tel:02125782187" className="text-slate-400 hover:text-white font-medium flex justify-between pr-2 transition-colors">
+                    <span>🚑 Cruz Roja Venezolana</span>
+                    <span className="text-slate-400 font-mono text-[10px]">0212-578.2187</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          {/* Copyright and system parameters */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>© 2026 SRS - Sistema de Gestión de Donaciones y Rescate Autónomo. Directorio Civil Integrado.</p>
+            <div className="flex flex-wrap items-center gap-4 text-[10px]">
+              <span>Base de Datos: <strong className="text-indigo-400">Supabase</strong></span>
+              <span>Geolocalización: <strong className="text-indigo-400">PostGIS ({postgisVersion})</strong></span>
+              <span>Ping: <strong className="text-indigo-400">{pingTimeMs}ms</strong></span>
+            </div>
+          </div>
+
         </div>
       </footer>
     </div>
