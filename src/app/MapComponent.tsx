@@ -55,6 +55,12 @@ export default function MapComponent({
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Record<string, L.Marker>>({});
 
+  // Refs for tracking user panning and programmatic movement
+  const isProgrammaticRef = useRef(false);
+  const userHasPannedRef = useRef(false);
+  const hasFitBoundsRef = useRef(false);
+  const lastSelectedReportIdRef = useRef<string | null>(null);
+
   // Recalculate Leaflet dimensions at multiple intervals to handle CSS animations fluidly
   useEffect(() => {
     if (!mapRef.current) return;
@@ -98,10 +104,20 @@ export default function MapComponent({
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
+    const handleMoveStart = () => {
+      if (isProgrammaticRef.current) {
+        isProgrammaticRef.current = false;
+      } else {
+        userHasPannedRef.current = true;
+      }
+    };
+    map.on("movestart", handleMoveStart);
+
     mapRef.current = map;
 
     return () => {
       if (mapRef.current) {
+        mapRef.current.off("movestart", handleMoveStart);
         mapRef.current.remove();
         mapRef.current = null;
       }
@@ -261,20 +277,48 @@ export default function MapComponent({
       markersRef.current[report.id] = marker;
     });
 
-    // Auto fit bounds if multiple reports exist
-    if (reports.length > 0) {
-      const group = L.featureGroup(Object.values(markersRef.current));
-      map.fitBounds(group.getBounds().pad(0.1));
+    // Handle map camera and popups on updates
+    if (selectedReportId) {
+      const selectedMarker = markersRef.current[selectedReportId];
+      if (selectedMarker) {
+        // Re-open the popup on the newly recreated marker
+        selectedMarker.openPopup();
+        
+        // If the user hasn't panned, we can also ensure it stays centered
+        if (!userHasPannedRef.current) {
+          isProgrammaticRef.current = true;
+          map.setView(selectedMarker.getLatLng(), 16);
+        }
+      }
+    } else {
+      // Auto fit bounds ONLY if we haven't done it yet
+      if (reports.length > 0 && !hasFitBoundsRef.current) {
+        const group = L.featureGroup(Object.values(markersRef.current));
+        isProgrammaticRef.current = true;
+        map.fitBounds(group.getBounds().pad(0.1));
+        hasFitBoundsRef.current = true;
+      }
     }
-  }, [reports, currentUserId]);
+  }, [reports, currentUserId, selectedReportId]);
 
   // 3. Zoom / Center selected report
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedReportId) return;
+    if (!map || !selectedReportId) {
+      if (!selectedReportId) {
+        userHasPannedRef.current = false;
+        lastSelectedReportIdRef.current = null;
+      }
+      return;
+    }
+
+    // Reset userHasPannedRef since a new report was selected by the user
+    userHasPannedRef.current = false;
+    lastSelectedReportIdRef.current = selectedReportId;
 
     const marker = markersRef.current[selectedReportId];
     if (marker) {
+      isProgrammaticRef.current = true;
       map.setView(marker.getLatLng(), 16);
       marker.openPopup();
     }

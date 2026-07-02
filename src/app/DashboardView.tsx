@@ -299,29 +299,33 @@ export default function DashboardView({
           </div>
         </div>
 
-        {/* Center: Map Toggle button */}
-        <div className="flex items-center justify-center">
-          <button
-            onClick={() => setShowMap(!showMap)}
-            className={`px-5 py-2 rounded-xl text-xs font-black tracking-wide border transition-all cursor-pointer flex items-center gap-2 ${
-              showMap
-                ? "bg-indigo-600/20 text-indigo-300 border-indigo-500/50 shadow-[0_0_15px_rgba(99,102,241,0.25)] hover:bg-indigo-600/30"
-                : "bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 shadow-md"
-            }`}
-          >
-            {showMap ? "👁️ Ocultar Mapa" : "🗺️ Ver Mapa"}
-          </button>
-        </div>
+        {/* Center: Map Toggle button (Only for logged-in users) */}
+        {user && (
+          <div className="flex items-center justify-center">
+            <button
+              onClick={() => setShowMap(!showMap)}
+              className={`px-5 py-2 rounded-xl text-xs font-black tracking-wide border transition-all cursor-pointer flex items-center gap-2 ${
+                showMap
+                  ? "bg-indigo-600/20 text-indigo-300 border-indigo-500/50 shadow-[0_0_15px_rgba(99,102,241,0.25)] hover:bg-indigo-600/30"
+                  : "bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 shadow-md"
+              }`}
+            >
+              {showMap ? "👁️ Ocultar Mapa" : "🗺️ Ver Mapa"}
+            </button>
+          </div>
+        )}
 
         {/* Right Side: Actions */}
         <div className="flex items-center justify-end gap-3 w-full sm:w-auto">
           {/* PANIC BUTTON */}
-          <button
-            onClick={() => setPanicModalOpen(true)}
-            className="px-4 py-2 rounded-xl text-xs font-black tracking-widest bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 uppercase animate-pulse border border-red-500/30"
-          >
-            🚨 SOS Pánico
-          </button>
+          {user && (
+            <button
+              onClick={() => setPanicModalOpen(true)}
+              className="px-4 py-2 rounded-xl text-xs font-black tracking-widest bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 uppercase animate-pulse border border-red-500/30"
+            >
+              🚨 SOS Pánico
+            </button>
+          )}
 
           {user ? (
             <div className="flex items-center gap-2">
@@ -374,211 +378,253 @@ export default function DashboardView({
           </div>
         )}
 
-        {/* BLOCK 2: Map (Hidden by default, fades in beautifully in the center) */}
-        {showMap && (
-          <section className="w-full h-[380px] sm:h-[450px] bg-slate-950 border border-indigo-500/15 shadow-[0_0_30px_rgba(99,102,241,0.06)] rounded-2xl overflow-hidden animate-fade-in relative z-0">
-            <MapComponent
-              reports={filteredReports}
-              selectedReportId={selectedReportId}
-              onAdoptItem={(id) => handleItemAction(id, "adopt")}
-              onResolveItem={(id) => handleItemAction(id, "resolve")}
-              onReleaseItem={(id) => handleItemAction(id, "release")}
-              currentUserId={user?.id}
-              viewMode={showMap ? "map" : "list"}
-            />
-
-            {/* Float Loading Overlay */}
-            {loading && (
-              <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm z-30 flex items-center justify-center">
-                <div className="bg-slate-900 border border-slate-800 px-6 py-4 rounded-2xl flex items-center gap-3 shadow-2xl animate-pulse">
-                  <span className="text-xl animate-spin">⚡</span>
-                  <span className="text-xs font-extrabold tracking-wide text-slate-200">Procesando acción...</span>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* BLOCK 3: System Tools (Grid on large screen, single col on mobile) */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Columns 1 & 2: Quick Metrics and Filters */}
-          <div className="lg:col-span-1 flex flex-col gap-6">
-            
-            {/* Quick Metrics */}
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/20 p-5 shadow-lg">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500 font-bold">Estado de Alertas</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  Live
+        {!user ? (
+          /* Unregistered User Welcome Section */
+          <div className="flex-1 flex flex-col items-center justify-center py-10 md:py-16 text-center max-w-2xl mx-auto space-y-8 animate-fade-in">
+            <div className="space-y-4">
+              <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.05)]">
+                Portal de Emergencia SRS
+              </span>
+              <h2 className="text-3xl md:text-5xl font-black tracking-tight leading-tight">
+                Sistema de Gestión de <br />
+                <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-500 bg-clip-text text-transparent">
+                  Donaciones y Rescate
                 </span>
-              </div>
-              
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="bg-slate-950/40 border border-rose-500/15 p-2.5 rounded-xl">
-                  <span className="text-xl font-black text-rose-500 font-mono">
-                    {reports.filter((r) => r.confidence === "high").length}
-                  </span>
-                  <span className="text-[9px] font-bold text-rose-400/70 block mt-0.5 uppercase tracking-wide">Críticos</span>
-                </div>
-                
-                <div className="bg-slate-950/40 border border-amber-500/15 p-2.5 rounded-xl">
-                  <span className="text-xl font-black text-amber-500 font-mono">
-                    {reports.filter((r) => r.confidence === "medium").length}
-                  </span>
-                  <span className="text-[9px] font-bold text-amber-400/70 block mt-0.5 uppercase tracking-wide">Medios</span>
-                </div>
-
-                <div className="bg-slate-950/40 border border-emerald-500/15 p-2.5 rounded-xl">
-                  <span className="text-xl font-black text-emerald-500 font-mono">
-                    {reports.filter((r) => r.confidence === "low").length}
-                  </span>
-                  <span className="text-[9px] font-bold text-emerald-400/70 block mt-0.5 uppercase tracking-wide">Bajos</span>
-                </div>
-              </div>
+              </h2>
+              <p className="text-slate-400 text-xs md:text-sm leading-relaxed font-medium max-w-lg mx-auto">
+                Para visualizar el mapa en tiempo real, revisar los reportes de incidentes activos de la comunidad, coordinar personal de apoyo o adoptar solicitudes de suministros, debes iniciar sesión o registrarte.
+              </p>
             </div>
 
-            {/* Búsqueda Avanzada */}
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/30 p-5 shadow-lg space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Búsqueda Avanzada</h3>
+            <div className="w-full max-w-md space-y-6">
+              {/* LARGE FLASHING PANIC BUTTON */}
+              <button
+                onClick={() => setPanicModalOpen(true)}
+                className="w-full py-8 md:py-10 bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 hover:from-rose-500 hover:to-red-600 active:scale-98 text-white font-black tracking-widest rounded-3xl transition-all text-lg md:text-xl flex flex-col items-center justify-center gap-3 shadow-[0_0_35px_rgba(239,68,68,0.55)] border border-red-500/40 animate-pulse cursor-pointer uppercase"
+              >
+                <span className="text-3xl md:text-4xl">🚨</span>
+                <span>Activar SOS Pánico</span>
+              </button>
 
-              <div className="space-y-3">
-                {/* Search */}
-                <input
-                  type="text"
-                  placeholder="Buscar incidentes o suministros..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-950/60 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-slate-100 text-xs transition-all outline-none"
+              <div className="pt-2">
+                <Link
+                  href="/login"
+                  className="w-full block py-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:scale-[1.01] active:scale-95 text-white font-extrabold tracking-wide rounded-2xl shadow-[0_0_20px_rgba(99,102,241,0.25)] transition-all text-xs text-center"
+                >
+                  🔐 Iniciar Sesión / Registrarse
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* BLOCK 2: Map (Hidden by default, fades in beautifully in the center) */}
+            {showMap && (
+              <section className="w-full h-[380px] sm:h-[450px] bg-slate-950 border border-indigo-500/15 shadow-[0_0_30px_rgba(99,102,241,0.06)] rounded-2xl overflow-hidden animate-fade-in relative z-0">
+                <MapComponent
+                  reports={filteredReports}
+                  selectedReportId={selectedReportId}
+                  onAdoptItem={(id) => handleItemAction(id, "adopt")}
+                  onResolveItem={(id) => handleItemAction(id, "resolve")}
+                  onReleaseItem={(id) => handleItemAction(id, "release")}
+                  currentUserId={user?.id}
+                  viewMode={showMap ? "map" : "list"}
                 />
 
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Category Filter */}
-                  <div>
-                    <label className="block text-[9px] text-slate-500 uppercase tracking-widest mb-1.5">Categoría</label>
-                    <select
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-2.5 py-2 text-slate-200 text-[11px] outline-none cursor-pointer"
-                    >
-                      <option value="all">Todas</option>
-                      <option value="supplies">Suministros</option>
-                      <option value="rescue">Rescate</option>
-                      <option value="staff">Personal</option>
-                    </select>
+                {/* Float Loading Overlay */}
+                {loading && (
+                  <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm z-30 flex items-center justify-center">
+                    <div className="bg-slate-900 border border-slate-800 px-6 py-4 rounded-2xl flex items-center gap-3 shadow-2xl animate-pulse">
+                      <span className="text-xl animate-spin">⚡</span>
+                      <span className="text-xs font-extrabold tracking-wide text-slate-200">Procesando acción...</span>
+                    </div>
                   </div>
+                )}
+              </section>
+            )}
 
-                  {/* Confidence Filter */}
-                  <div>
-                    <label className="block text-[9px] text-slate-500 uppercase tracking-widest mb-1.5">Urgencia</label>
-                    <select
-                      value={confidenceFilter}
-                      onChange={(e) => setConfidenceFilter(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-2.5 py-2 text-slate-200 text-[11px] outline-none cursor-pointer"
-                    >
-                      <option value="all">Cualquiera</option>
-                      <option value="high">Críticos (Alta)</option>
-                      <option value="medium">Media</option>
-                      <option value="low">Baja</option>
-                    </select>
+            {/* BLOCK 3: System Tools (Grid on large screen, single col on mobile) */}
+            <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              {/* Columns 1 & 2: Quick Metrics and Filters */}
+              <div className="lg:col-span-1 flex flex-col gap-6">
+                
+                {/* Quick Metrics */}
+                <div className="rounded-2xl border border-slate-800/80 bg-slate-900/20 p-5 shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500 font-bold">Estado de Alertas</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                      Live
+                    </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="bg-slate-950/40 border border-rose-500/15 p-2.5 rounded-xl">
+                      <span className="text-xl font-black text-rose-500 font-mono">
+                        {reports.filter((r) => r.confidence === "high").length}
+                      </span>
+                      <span className="text-[9px] font-bold text-rose-400/70 block mt-0.5 uppercase tracking-wide">Críticos</span>
+                    </div>
+                    
+                    <div className="bg-slate-950/40 border border-amber-500/15 p-2.5 rounded-xl">
+                      <span className="text-xl font-black text-amber-500 font-mono">
+                        {reports.filter((r) => r.confidence === "medium").length}
+                      </span>
+                      <span className="text-[9px] font-bold text-amber-400/70 block mt-0.5 uppercase tracking-wide">Medios</span>
+                    </div>
+
+                    <div className="bg-slate-950/40 border border-emerald-500/15 p-2.5 rounded-xl">
+                      <span className="text-xl font-black text-emerald-500 font-mono">
+                        {reports.filter((r) => r.confidence === "low").length}
+                      </span>
+                      <span className="text-[9px] font-bold text-emerald-400/70 block mt-0.5 uppercase tracking-wide">Bajos</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Búsqueda Avanzada */}
+                <div className="rounded-2xl border border-slate-800/80 bg-slate-900/30 p-5 shadow-lg space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Búsqueda Avanzada</h3>
+
+                  <div className="space-y-3">
+                    {/* Search */}
+                    <input
+                      type="text"
+                      placeholder="Buscar incidentes o suministros..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full bg-slate-950/60 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-slate-100 text-xs transition-all outline-none"
+                    />
+
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Category Filter */}
+                      <div>
+                        <label className="block text-[9px] text-slate-500 uppercase tracking-widest mb-1.5">Categoría</label>
+                        <select
+                          value={categoryFilter}
+                          onChange={(e) => setCategoryFilter(e.target.value)}
+                          className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-2.5 py-2 text-slate-200 text-[11px] outline-none cursor-pointer"
+                        >
+                          <option value="all">Todas</option>
+                          <option value="supplies">Suministros</option>
+                          <option value="rescue">Rescate</option>
+                          <option value="staff">Personal</option>
+                        </select>
+                      </div>
+
+                      {/* Confidence Filter */}
+                      <div>
+                        <label className="block text-[9px] text-slate-500 uppercase tracking-widest mb-1.5">Urgencia</label>
+                        <select
+                          value={confidenceFilter}
+                          onChange={(e) => setConfidenceFilter(e.target.value)}
+                          className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-2.5 py-2 text-slate-200 text-[11px] outline-none cursor-pointer"
+                        >
+                          <option value="all">Cualquiera</option>
+                          <option value="high">Críticos (Alta)</option>
+                          <option value="medium">Media</option>
+                          <option value="low">Baja</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Column 3: Emergency Reports List (Takes 2 columns of space on lg) */}
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                Lista de Emergencias Activas ({filteredReports.length})
-              </h3>
-              <button
-                onClick={refreshReports}
-                className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
-              >
-                🔄 Sincronizar Ahora
-              </button>
-            </div>
-
-            <div className="space-y-4 pb-8">
-              {filteredReports.length > 0 ? (
-                filteredReports.map((report) => (
-                  <div
-                    key={report.id}
-                    className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col gap-3 relative overflow-hidden group ${
-                      selectedReportId === report.id
-                        ? "border-indigo-500 bg-indigo-500/5 shadow-[0_0_15px_rgba(99,102,241,0.1)]"
-                        : "border-slate-800/80 bg-slate-900/10 hover:bg-slate-900/20 hover:border-slate-700/60"
-                    }`}
+              {/* Column 3: Emergency Reports List (Takes 2 columns of space on lg) */}
+              <div className="lg:col-span-2 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                    Lista de Emergencias Activas ({filteredReports.length})
+                  </h3>
+                  <button
+                    onClick={refreshReports}
+                    className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
                   >
-                    {/* Glowing highlight indicator for critical reports */}
-                    {report.confidence === "high" && (
-                      <div className="absolute top-0 left-0 w-1 h-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.6)]" />
-                    )}
-
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
-                          {categoriesText[report.category] || report.category}
-                        </span>
-                        <h4 className="font-extrabold text-xs text-slate-100 leading-relaxed mt-0.5">
-                          {report.description}
-                        </h4>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[8px] uppercase font-bold tracking-widest ${confidenceColors[report.confidence] || ""}`}>
-                        {report.confidence === "high" ? "Crítico" : report.confidence === "medium" ? "Media" : "Baja"}
-                      </span>
-                    </div>
-
-                    {/* Report items list summary */}
-                    <div className="flex flex-wrap gap-1.5 py-1">
-                      {report.items.map((item) => {
-                        let statusColor = "bg-slate-950 text-slate-400 border-slate-800/80";
-                        if (item.status === "on_the_way") statusColor = "bg-indigo-500/10 text-indigo-400 border-indigo-500/20 shadow-[0_0_8px_rgba(99,102,241,0.05)]";
-                        if (item.status === "resolved") statusColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_8px_rgba(16,185,129,0.05)]";
-
-                        return (
-                          <span
-                            key={item.id}
-                            className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${statusColor}`}
-                          >
-                            {item.subcategoryName} ({item.requestedQuantity})
-                          </span>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-slate-800/50 pt-3 text-[10px] text-slate-500">
-                      <span>Reporta: <strong className="text-slate-400">{report.companyName || report.userName || "Anónimo"}</strong></span>
-                      
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => {
-                            if (!showMap) {
-                              setShowMap(true);
-                            }
-                            setSelectedReportId(report.id);
-                            // Scroll up smoothly to see the map
-                            window.scrollTo({ top: 0, behavior: "smooth" });
-                          }}
-                          className="text-indigo-400 hover:text-indigo-300 font-bold transition-all cursor-pointer"
-                        >
-                          🗺️ Ver en Mapa
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-12 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10 text-slate-500 text-xs">
-                  Sin reportes que coincidan con la búsqueda.
+                    🔄 Sincronizar Ahora
+                  </button>
                 </div>
-              )}
-            </div>
-          </div>
-        </section>
+
+                <div className="space-y-4 pb-8">
+                  {filteredReports.length > 0 ? (
+                    filteredReports.map((report) => (
+                      <div
+                        key={report.id}
+                        className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col gap-3 relative overflow-hidden group ${
+                          selectedReportId === report.id
+                            ? "border-indigo-500 bg-indigo-500/5 shadow-[0_0_15px_rgba(99,102,241,0.1)]"
+                            : "border-slate-800/80 bg-slate-900/10 hover:bg-slate-900/20 hover:border-slate-700/60"
+                        }`}
+                      >
+                        {/* Glowing highlight indicator for critical reports */}
+                        {report.confidence === "high" && (
+                          <div className="absolute top-0 left-0 w-1 h-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.6)]" />
+                        )}
+
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
+                              {categoriesText[report.category] || report.category}
+                            </span>
+                            <h4 className="font-extrabold text-xs text-slate-100 leading-relaxed mt-0.5">
+                              {report.description}
+                            </h4>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded text-[8px] uppercase font-bold tracking-widest ${confidenceColors[report.confidence] || ""}`}>
+                            {report.confidence === "high" ? "Crítico" : report.confidence === "medium" ? "Media" : "Baja"}
+                          </span>
+                        </div>
+
+                        {/* Report items list summary */}
+                        <div className="flex flex-wrap gap-1.5 py-1">
+                          {report.items.map((item) => {
+                            let statusColor = "bg-slate-950 text-slate-400 border-slate-800/80";
+                            if (item.status === "on_the_way") statusColor = "bg-indigo-500/10 text-indigo-400 border-indigo-500/20 shadow-[0_0_8px_rgba(99,102,241,0.05)]";
+                            if (item.status === "resolved") statusColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_8px_rgba(16,185,129,0.05)]";
+
+                            return (
+                              <span
+                                key={item.id}
+                                className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${statusColor}`}
+                              >
+                                {item.subcategoryName} ({item.requestedQuantity})
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-slate-800/50 pt-3 text-[10px] text-slate-500">
+                          <span>Reporta: <strong className="text-slate-400">{report.companyName || report.userName || "Anónimo"}</strong></span>
+                          
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                if (!showMap) {
+                                  setShowMap(true);
+                                }
+                                setSelectedReportId(report.id);
+                                // Scroll up smoothly to see the map
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              className="text-indigo-400 hover:text-indigo-300 font-bold transition-all cursor-pointer"
+                            >
+                              🗺️ Ver en Mapa
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-12 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10 text-slate-500 text-xs">
+                      Sin reportes que coincidan con la búsqueda.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          </>
+        )}
 
       </main>
 
